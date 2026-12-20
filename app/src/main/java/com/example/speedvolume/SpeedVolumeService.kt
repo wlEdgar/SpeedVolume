@@ -11,7 +11,6 @@ import android.location.LocationManager
 import android.media.AudioManager
 import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
 
 class SpeedVolumeService : Service(), LocationListener {
 
@@ -49,7 +48,7 @@ class SpeedVolumeService : Service(), LocationListener {
         val ch = "speedvolume"
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(ch, "時速音量", NotificationManager.IMPORTANCE_LOW))
-        val n = NotificationCompat.Builder(this, ch)
+        val n = Notification.Builder(this, ch)
             .setContentTitle("時速音量執行中")
             .setContentText("音量會依車速自動調整")
             .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
