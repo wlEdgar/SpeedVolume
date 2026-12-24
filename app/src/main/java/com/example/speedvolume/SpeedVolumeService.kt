@@ -19,6 +19,10 @@ class SpeedVolumeService : Service(), LocationListener {
     private var smoothed = 0f
     private var lastIndex = -1
     private var stream = AudioManager.STREAM_MUSIC
+    private var rootMode = false
+    private var steps = 8
+    private var cur = 0
+    private var lastSend = 0L
 
     // 設定：速度範圍 (km/h)、音量範圍 (%)
     private var minSpeed = 0f
@@ -36,6 +40,9 @@ class SpeedVolumeService : Service(), LocationListener {
         maxVol = p.getInt("maxVol", 100)
         stream = p.getInt("stream", AudioManager.STREAM_MUSIC)
         lastIndex = -1
+        rootMode = p.getBoolean("root", false)
+        steps = p.getInt("steps", 8)
+        cur = 0
 
         audio = getSystemService(AUDIO_SERVICE) as AudioManager
         lm = getSystemService(LOCATION_SERVICE) as LocationManager
@@ -72,6 +79,7 @@ class SpeedVolumeService : Service(), LocationListener {
         // 指數平滑，避免 GPS 抖動造成音量忽大忽小
         smoothed = if (smoothed == 0f) kmh else smoothed * 0.7f + kmh * 0.3f
         val ratio = ((smoothed - minSpeed) / (maxSpeed - minSpeed)).coerceIn(0f, 1f)
+        if (rootMode) { rootStep(ratio); return }
         val pct = minVol + (maxVol - minVol) * ratio
         val max = audio.getStreamMaxVolume(stream)
         val idx = Math.round(max * pct / 100f).coerceIn(0, max)
@@ -81,6 +89,19 @@ class SpeedVolumeService : Service(), LocationListener {
         }
         sendBroadcast(Intent("speedvolume.UPDATE").setPackage(packageName)
             .putExtra("kmh", smoothed).putExtra("pct", (idx * 100 / max)))
+    }
+
+    private fun rootStep(ratio: Float) {
+        val target = Math.round(steps * ratio)
+        val now = System.currentTimeMillis()
+        if (target != cur && now - lastSend > 1500) {
+            val d = target - cur
+            RootShell.keys(if (d > 0) 24 else 25, Math.abs(d))
+            cur = target
+            lastSend = now
+        }
+        sendBroadcast(Intent("speedvolume.UPDATE").setPackage(packageName)
+            .putExtra("kmh", smoothed).putExtra("pct", cur * 100 / steps))
     }
 
     override fun onDestroy() {

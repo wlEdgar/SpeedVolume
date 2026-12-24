@@ -89,6 +89,26 @@ class MainActivity : Activity() {
             }
         })
         root.addView(CheckBox(this).apply {
+            text = "使用 Root 模擬音量鍵（系統音量無效時開啟）"
+            isChecked = p.getBoolean("root", false)
+            setOnCheckedChangeListener { _, c -> p.edit().putBoolean("root", c).apply() }
+        })
+        root.addView(TextView(this).apply {
+            text = "Root 模式：開始前請把車機音量調到你要的「低速音量」，App 以此為基準往上加格數。"
+            setPadding(0, 8, 0, 0)
+        })
+        slider(root, "Root 模式最多往上加幾格音量", "steps", 1, 30, 8, "格")
+        root.addView(Button(this).apply {
+            text = "Root 測試：音量+3 格，2 秒後 -3 格"
+            setOnClickListener {
+                RootShell.keys(24, 3) { ok ->
+                    runOnUiThread { Toast.makeText(this@MainActivity,
+                        if (ok) "已送出，請聽音量是否變大再變小" else "失敗：此車機沒有 root 權限", Toast.LENGTH_LONG).show() }
+                }
+                Handler(Looper.getMainLooper()).postDelayed({ RootShell.keys(25, 3) }, 2000)
+            }
+        })
+        root.addView(CheckBox(this).apply {
             text = "車機開機後自動啟動（不需手動開啟 App）"
             isChecked = p.getBoolean("autostart", false)
             setOnCheckedChangeListener { _, c -> p.edit().putBoolean("autostart", c).apply() }
